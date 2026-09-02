@@ -79,6 +79,14 @@ type Options struct {
 	ThumbQuality int
 	// MaxBytes rejects an input larger than this. Zero means no limit.
 	MaxBytes int64
+	// ForceRecompress stores the re-encode even when it is larger than the
+	// input, so every stored image is one this package produced.
+	//
+	// Set it where the guarantee matters more than the bytes: a re-encode is
+	// what strips EXIF, so an app that promises uploaded photos carry no
+	// location data cannot afford the fallback that keeps a phone's original
+	// JPEG because it happened to be smaller.
+	ForceRecompress bool
 	// KeepUnsupported stores a file that could not be decoded as an image
 	// byte-for-byte instead of rejecting it, so an app that accepts PDFs
 	// alongside photos does not lose the document.
@@ -168,7 +176,9 @@ func (i *Image) Extension() string { return ExtensionFor(i.ContentType) }
 //
 // An image that *was* downscaled keeps its re-encode even so: the point of the
 // resize is to stop serving a 4000px original, and a format that happened to
-// compress the big version better does not change that.
+// compress the big version better does not change that. Options.ForceRecompress
+// drops the fallback entirely, for an app that needs every stored image to be
+// one this package produced.
 func Process(raw []byte, filename string, opt Options) (*Image, error) {
 	if opt.MaxBytes > 0 && int64(len(raw)) > opt.MaxBytes {
 		return nil, fmt.Errorf("%w (%d bytes, limit %d)", ErrTooLarge, len(raw), opt.MaxBytes)
@@ -193,7 +203,7 @@ func Process(raw []byte, filename string, opt Options) (*Image, error) {
 		return nil, err
 	}
 	resized := full != img
-	if !resized && len(encoded) >= len(raw) {
+	if !opt.ForceRecompress && !resized && len(encoded) >= len(raw) {
 		return keep(out, raw, filename, origW, origH), nil
 	}
 

@@ -95,6 +95,7 @@ saved, err := store.SaveImage(img, photo.ContentAddressed("attachments"))
 | `Quality` | 82 | JPEG quality of the stored image |
 | `ThumbQuality` | 75 | JPEG quality of the thumbnail |
 | `MaxBytes` | 0 | Reject an input larger than this. Zero means no limit |
+| `ForceRecompress` | false | Keep the re-encode even when it is larger, so every stored image is one this package produced |
 | `KeepUnsupported` | false | Store an undecodable file (a PDF) byte-for-byte rather than rejecting it |
 
 The zero value is usable.
@@ -131,6 +132,11 @@ is actually stored.
 An image that *was* downscaled keeps its re-encode regardless: the point of the
 resize is to stop serving a 4000px original, and a format that happened to
 compress the big version better does not change that.
+
+Set `ForceRecompress` to drop the fallback entirely. Do it where the guarantee
+matters more than the bytes — a re-encode is what strips EXIF, so an app that
+promises uploaded photos carry no location data cannot afford to keep a phone's
+original JPEG because it happened to be smaller.
 
 ## Not in scope
 

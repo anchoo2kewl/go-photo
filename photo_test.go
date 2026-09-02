@@ -274,3 +274,34 @@ func TestExtensionFor(t *testing.T) {
 		}
 	}
 }
+
+// An app that promises stripped EXIF cannot afford the keep-the-original
+// fallback, however few bytes it saves.
+func TestProcessForceRecompress(t *testing.T) {
+	noise := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	rng := rand.New(rand.NewSource(1))
+	for y := range 64 {
+		for x := range 64 {
+			noise.Set(x, y, color.RGBA{uint8(rng.Intn(256)), uint8(rng.Intn(256)), uint8(rng.Intn(256)), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, noise, &jpeg.Options{Quality: 20}); err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	raw := buf.Bytes()
+
+	img, err := Process(raw, "noise.jpg", Options{Quality: 95, ForceRecompress: true})
+	if err != nil {
+		t.Fatalf("Process: %v", err)
+	}
+	if !img.Recompressed {
+		t.Fatal("Recompressed = false, want the re-encode kept")
+	}
+	if bytes.Equal(img.Data, raw) {
+		t.Error("stored the original bytes despite ForceRecompress")
+	}
+	if img.Bytes() <= img.OriginalBytes {
+		t.Error("expected this fixture to grow; the test no longer covers the case")
+	}
+}
