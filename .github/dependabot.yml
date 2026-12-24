@@ -1,0 +1,19 @@
+# Security fixes open at once. Minor and patch updates open each week in one group. Major updates open one by one.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      weekly:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
